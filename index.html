@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CivicFlow — Open Agentic Web Service Portal (Spec 0.3)</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script src="./js/vendor/jspdf.umd.min.js"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
   <header class="border-b border-slate-800 bg-slate-900/90 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
@@ -23,6 +23,10 @@
           class="text-xs text-cyan-400 hover:underline font-mono">
           /agent-manifest.json
         </a>
+        <button id="inspectManifestBtn" type="button"
+          class="px-3 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition">
+          Inspect Manifest (Spec v0.3)
+        </button>
       </div>
       <h1 class="text-xl font-bold mt-1 tracking-tight">CivicFlow — Autonomous Public Service Portal</h1>
     </div>
@@ -127,6 +131,35 @@
     </div>
   </div>
 
+  <!-- Manifest Inspector Modal -->
+  <div id="manifestModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-cyan-500/40 rounded-2xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl">
+      <div class="flex flex-wrap items-start justify-between gap-3 p-5 border-b border-slate-800">
+        <div>
+          <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+            Open Agentic Web Spec v0.3
+          </span>
+          <h3 class="text-lg font-bold mt-2">Manifest Inspector</h3>
+          <p id="manifestStatus" class="text-xs text-slate-400 mt-1">Loading discovery and action manifest…</p>
+        </div>
+        <button id="closeManifestBtn" type="button"
+          class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold">
+          Close
+        </button>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 p-5 overflow-y-auto">
+        <section>
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-cyan-300 mb-2">.well-known/agentic-web.json</h4>
+          <pre id="wellKnownJson" class="p-4 rounded-xl bg-slate-950 border border-slate-800 text-[11px] leading-relaxed text-slate-200 overflow-x-auto whitespace-pre-wrap"></pre>
+        </section>
+        <section>
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-emerald-300 mb-2">agent-manifest.json</h4>
+          <pre id="agentManifestJson" class="p-4 rounded-xl bg-slate-950 border border-slate-800 text-[11px] leading-relaxed text-slate-200 overflow-x-auto whitespace-pre-wrap"></pre>
+        </section>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import { AgenticWebRuntime } from "./js/runtime.js";
 
@@ -176,6 +209,45 @@
     });
 
     await runtime.init();
+
+    const manifestModal = document.getElementById("manifestModal");
+    const manifestStatus = document.getElementById("manifestStatus");
+    const wellKnownJson = document.getElementById("wellKnownJson");
+    const agentManifestJson = document.getElementById("agentManifestJson");
+
+    async function fetchJson(relativePath) {
+      const url = new URL(relativePath, window.location.href);
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`${url.pathname} returned HTTP ${response.status}`);
+      }
+      return { url, data: await response.json() };
+    }
+
+    document.getElementById("inspectManifestBtn").addEventListener("click", async () => {
+      manifestModal.classList.remove("hidden");
+      manifestStatus.textContent = "Loading discovery and action manifest…";
+      wellKnownJson.textContent = "";
+      agentManifestJson.textContent = "";
+      try {
+        const [discovery, manifest] = await Promise.all([
+          fetchJson(".well-known/agentic-web.json"),
+          fetchJson("agent-manifest.json")
+        ]);
+        wellKnownJson.textContent = JSON.stringify(discovery.data, null, 2);
+        agentManifestJson.textContent = JSON.stringify(manifest.data, null, 2);
+        manifestStatus.textContent = `Verified live from ${discovery.url.pathname} and ${manifest.url.pathname}`;
+      } catch (err) {
+        manifestStatus.textContent = `Manifest inspection failed: ${err.message}`;
+      }
+    });
+
+    document.getElementById("closeManifestBtn").addEventListener("click", () => {
+      manifestModal.classList.add("hidden");
+    });
+    manifestModal.addEventListener("click", (event) => {
+      if (event.target === manifestModal) manifestModal.classList.add("hidden");
+    });
 
     downloadPdfBtn.onclick = () => {
       if (!latestDoc || !window.jspdf) return;

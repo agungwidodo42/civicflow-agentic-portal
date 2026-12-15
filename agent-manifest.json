@@ -1,0 +1,65 @@
+{
+  "schema_version": "0.3",
+  "agent": {
+    "id": "civicflow-dispatcher-v1",
+    "name": "CivicFlow Autonomous Dispatcher",
+    "domain": "public-service",
+    "default_language": "en",
+    "runtime_entrypoint": "js/runtime.js"
+  },
+  "consent_policy": {
+    "require_explicit_approval_for": [
+      "generate_official_letter",
+      "submit_public_report"
+    ],
+    "auto_approve_read_only": true
+  },
+  "actions": [
+    {
+      "name": "get_service_requirements",
+      "type": "read",
+      "requires_consent": false,
+      "description": "Retrieve required documents and processing SLA for a specific civic administrative service.",
+      "parameters": {
+        "service_type": "string (domicile_certificate | business_permit | infrastructure_report)"
+      }
+    },
+    {
+      "name": "validate_citizen_submission",
+      "type": "read",
+      "requires_consent": false,
+      "description": "Verify completeness of citizen data fields before drafting an official document or ticket.",
+      "parameters": {
+        "full_name": "string",
+        "citizen_id": "string",
+        "address": "string",
+        "purpose": "string"
+      }
+    },
+    {
+      "name": "generate_official_letter",
+      "type": "write",
+      "requires_consent": true,
+      "description": "Generate an official formatted administrative letter with a unique tracking number and cryptographic verification hash.",
+      "parameters": {
+        "service_type": "string",
+        "full_name": "string",
+        "citizen_id": "string",
+        "address": "string",
+        "purpose": "string"
+      }
+    },
+    {
+      "name": "submit_public_report",
+      "type": "write",
+      "requires_consent": true,
+      "description": "Dispatch an urgent public infrastructure or community issue ticket to the responsible municipal unit.",
+      "parameters": {
+        "category": "string",
+        "location": "string",
+        "urgency": "string (low | medium | high)",
+        "description": "string"
+      }
+    }
+  ]
+}

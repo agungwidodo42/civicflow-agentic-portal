@@ -1,0 +1,15 @@
+{
+  "spec_version": "0.3",
+  "protocol": "open-agentic-web",
+  "site_name": "CivicFlow Open Service Portal",
+  "description": "Autonomous public administration and citizen reporting portal with human-in-the-loop consent, built on the Open Agentic Web MVP Profile 0.3.",
+  "manifest_url": "../agent-manifest.json",
+  "capabilities": [
+    "site-actions",
+    "consent-gate",
+    "client-runtime",
+    "byok-llm",
+    "verifiable-document-issue"
+  ],
+  "trust_level": "public-demo-verified"
+}

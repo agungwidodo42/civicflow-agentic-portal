@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "civicflow"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

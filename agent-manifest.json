@@ -1,65 +1,80 @@
 {
-  "schema_version": "0.3",
-  "agent": {
-    "id": "civicflow-dispatcher-v1",
-    "name": "CivicFlow Autonomous Dispatcher",
-    "domain": "public-service",
-    "default_language": "en",
-    "runtime_entrypoint": "js/runtime.js"
+  "brand": "CivicFlow Assistant",
+  "networks": [
+    {
+      "name": "civicflow",
+      "front_man": "civicflow_assistant",
+      "hocon": "./civicflow.network.json",
+      "description": "Ask what a demo civic service needs, check a sample submission, and generate a demo certificate or infrastructure report ticket after you confirm.",
+      "tags": [
+        "agentified-website",
+        "public-service-demo"
+      ],
+      "sample_queries": [
+        "What documents do I need for a domicile certificate?",
+        "Check this sample submission: Budi Santoso, citizen ID 3215012405950004, Jl. Merdeka No. 12, purpose scholarship application.",
+        "Generate a demo domicile certificate for Budi Santoso, citizen ID 3215012405950004, living at Jl. Merdeka No. 12, for a scholarship application.",
+        "Report a collapsed drainage channel and broken bridge guardrail on Main Bridge Access Sector 3 blocking school access.",
+        "Can you renew my passport or pay my taxes for me?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
   },
-  "consent_policy": {
-    "require_explicit_approval_for": [
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "civicflow",
+    "front_man": "civicflow_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#047857"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "civicflow",
+        "front_man": "civicflow_assistant",
+        "aliases": [
+          "civicflow",
+          "civicflow_assistant"
+        ],
+        "url": "civicflow"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_service_requirements",
+      "validate_citizen_submission",
       "generate_official_letter",
       "submit_public_report"
-    ],
-    "auto_approve_read_only": true
-  },
-  "actions": [
-    {
-      "name": "get_service_requirements",
-      "type": "read",
-      "requires_consent": false,
-      "description": "Retrieve required documents and processing SLA for a specific civic administrative service.",
-      "parameters": {
-        "service_type": "string (domicile_certificate | business_permit | infrastructure_report)"
-      }
-    },
-    {
-      "name": "validate_citizen_submission",
-      "type": "read",
-      "requires_consent": false,
-      "description": "Verify completeness of citizen data fields before drafting an official document or ticket.",
-      "parameters": {
-        "full_name": "string",
-        "citizen_id": "string",
-        "address": "string",
-        "purpose": "string"
-      }
-    },
-    {
-      "name": "generate_official_letter",
-      "type": "write",
-      "requires_consent": true,
-      "description": "Generate an official formatted administrative letter with a unique tracking number and cryptographic verification hash.",
-      "parameters": {
-        "service_type": "string",
-        "full_name": "string",
-        "citizen_id": "string",
-        "address": "string",
-        "purpose": "string"
-      }
-    },
-    {
-      "name": "submit_public_report",
-      "type": "write",
-      "requires_consent": true,
-      "description": "Dispatch an urgent public infrastructure or community issue ticket to the responsible municipal unit.",
-      "parameters": {
-        "category": "string",
-        "location": "string",
-        "urgency": "string (low | medium | high)",
-        "description": "string"
-      }
-    }
-  ]
+    ]
+  }
 }

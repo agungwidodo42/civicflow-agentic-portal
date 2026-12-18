@@ -67,10 +67,12 @@ export const SiteActions = {
       .slice(0, 24);
     return {
       status: "ISSUED",
+      demo: true,
+      note: "Demo certificate generated in the browser with sample data. Not a government-issued document.",
       reference_number: refNumber,
       issued_at: new Date().toISOString(),
       document_preview: {
-        header: "OFFICIAL CIVIC SERVICE CERTIFICATE",
+        header: "CIVICFLOW DEMO CERTIFICATE (SAMPLE DATA)",
         reference: refNumber,
         applicant: payload.full_name,
         id_number: payload.citizen_id,
@@ -85,6 +87,8 @@ export const SiteActions = {
     const ticketId = `TKT-${Math.floor(10000 + Math.random() * 90000)}`;
     return {
       status: "DISPATCHED",
+      demo: true,
+      note: "Demo ticket created in the browser. No real crew is dispatched.",
       ticket_id: ticketId,
       assigned_unit:
         payload.category === "road_damage"

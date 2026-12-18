@@ -3,20 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CivicFlow — Open Agentic Web Service Portal (Spec 0.3)</title>
+  <title>CivicFlow — Open Agentic Web Service Portal</title>
   <link rel="stylesheet" href="./css/styles.css" />
   <script src="./js/vendor/jspdf.umd.min.js"></script>
+  <script type="module" src="site.js"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
   <header class="border-b border-slate-800 bg-slate-900/90 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
     <div>
       <div class="flex flex-wrap items-center gap-2">
         <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-          Open Agentic Web Spec v0.3 Compliant
+          Open Agentic Web Agent Site
         </span>
-        <a href="./.well-known/agentic-web.json" target="_blank"
+        <a href="./.well-known/nsdeploy.json" target="_blank"
           class="text-xs text-cyan-400 hover:underline font-mono">
-          /.well-known/agentic-web.json
+          /.well-known/nsdeploy.json
         </a>
         <span class="text-slate-600">•</span>
         <a href="./agent-manifest.json" target="_blank"
@@ -25,15 +26,14 @@
         </a>
         <button id="inspectManifestBtn" type="button"
           class="px-3 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition">
-          Inspect Manifest (Spec v0.3)
+          Inspect Manifest
         </button>
       </div>
       <h1 class="text-xl font-bold mt-1 tracking-tight">CivicFlow — Autonomous Public Service Portal</h1>
     </div>
 
     <div class="flex items-center gap-2">
-      <input id="apiKeyInput" type="password" placeholder="Optional: Gemini API Key (BYOK)"
-        class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs w-64 focus:outline-none focus:border-emerald-400" />
+      <span class="text-xs text-slate-400">Demo portal with sample data — not a government service. The agent assistant below uses your own AI provider key.</span>
     </div>
   </header>
 
@@ -67,7 +67,7 @@
 
         <div id="chatLog" class="space-y-3 h-72 overflow-y-auto p-4 rounded-xl bg-slate-950 border border-slate-800 text-sm">
           <div class="text-slate-400 leading-relaxed">
-            Welcome to <strong class="text-white">CivicFlow Agentic Portal</strong>. Describe a civic service request below, click a 1-click demo scenario, or test a cross-origin personal agent handshake.
+            Welcome to <strong class="text-white">CivicFlow Agentic Portal</strong>. Click a 1-click demo scenario, describe a request below, or talk to the agent assistant under this panel. All records are sample data.
           </div>
         </div>
 
@@ -111,6 +111,22 @@
     </section>
   </main>
 
+  <!-- Open Agentic Web assistant: runs the published civicflow network in your browser -->
+  <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+    <h2 id="assistant-heading">Ask CivicFlow</h2>
+    <p>The assistant runs CivicFlow's published agent network in your browser. It can explain what each demo service needs, check a sample submission, and generate a demo certificate or infrastructure report ticket.</p>
+    <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens. This is a demonstration with sample data, not a government service.</p>
+    <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+    <div id="agent-app">
+      <div data-ns-slot="header"></div>
+      <div class="assistant-panels">
+        <div data-ns-slot="chat"></div>
+        <div data-ns-slot="agents"></div>
+      </div>
+      <div data-ns-slot="settings"></div>
+    </div>
+  </section>
+
   <!-- Human-in-the-Loop Consent Modal -->
   <div id="consentModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <div class="bg-slate-900 border border-amber-500/40 rounded-2xl max-w-md w-full p-6 shadow-2xl">
@@ -137,7 +153,7 @@
       <div class="flex flex-wrap items-start justify-between gap-3 p-5 border-b border-slate-800">
         <div>
           <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
-            Open Agentic Web Spec v0.3
+            Open Agentic Web
           </span>
           <h3 class="text-lg font-bold mt-2">Manifest Inspector</h3>
           <p id="manifestStatus" class="text-xs text-slate-400 mt-1">Loading discovery and action manifest…</p>
@@ -149,7 +165,7 @@
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 p-5 overflow-y-auto">
         <section>
-          <h4 class="text-xs font-semibold uppercase tracking-wider text-cyan-300 mb-2">.well-known/agentic-web.json</h4>
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-cyan-300 mb-2">.well-known/nsdeploy.json</h4>
           <pre id="wellKnownJson" class="p-4 rounded-xl bg-slate-950 border border-slate-800 text-[11px] leading-relaxed text-slate-200 overflow-x-auto whitespace-pre-wrap"></pre>
         </section>
         <section>
@@ -231,7 +247,7 @@
       agentManifestJson.textContent = "";
       try {
         const [discovery, manifest] = await Promise.all([
-          fetchJson(".well-known/agentic-web.json"),
+          fetchJson(".well-known/nsdeploy.json"),
           fetchJson("agent-manifest.json")
         ]);
         wellKnownJson.textContent = JSON.stringify(discovery.data, null, 2);
@@ -294,9 +310,8 @@
 
     window.runDemo = async (text) => {
       appendChat("Citizen", text);
-      const key = document.getElementById("apiKeyInput").value;
       try {
-        const reply = await runtime.processUserPrompt(text, key);
+        const reply = await runtime.processUserPrompt(text);
         appendChat("CivicFlow Agent", reply);
       } catch (err) {
         appendChat("CivicFlow Agent", `Demo error: ${err.message}`);
@@ -304,7 +319,7 @@
     };
 
     window.runExternalHandshake = async () => {
-      appendChat("External Personal Agent", "Requesting autonomous domicile certificate issuance via /.well-known/agentic-web.json discovery...");
+      appendChat("External Personal Agent", "Requesting autonomous domicile certificate issuance via /.well-known/nsdeploy.json discovery...");
       try {
         const reply = await runtime.simulateExternalAgentHandshake();
         appendChat("CivicFlow Agent", reply);

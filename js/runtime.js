@@ -1,5 +1,15 @@
 import { SiteActions } from "./actions.js";
 
+// The page's demo scenarios run the same operations the agent network calls.
+// The official manifest lists them under actions.agentTools; their consent
+// marks live here and in site-actions.js (effect "irreversible").
+const ACTION_SPECS = {
+  get_service_requirements: { type: "read", requires_consent: false, description: "Retrieve required documents and processing time for a demo civic service." },
+  validate_citizen_submission: { type: "read", requires_consent: false, description: "Verify completeness of sample citizen data fields." },
+  generate_official_letter: { type: "irreversible", requires_consent: true, description: "Generate a demo certificate with a reference number and verification hash." },
+  submit_public_report: { type: "irreversible", requires_consent: true, description: "Create a demo infrastructure report ticket for the responsible demo unit." }
+};
+
 export class AgenticWebRuntime {
   constructor({ onTrace, onConsentRequest, onDocumentIssued }) {
     this.manifest = null;
@@ -12,10 +22,12 @@ export class AgenticWebRuntime {
     const manifestUrl = new URL("agent-manifest.json", window.location.href).toString();
     const res = await fetch(manifestUrl);
     this.manifest = await res.json();
+    const network = (this.manifest.networks || [])[0] || {};
     this.log("MANIFEST_LOADED", {
-      spec: this.manifest.schema_version,
-      agent_id: this.manifest.agent.id,
-      actions: this.manifest.actions.map((a) => a.name)
+      network: network.name,
+      front_man: network.front_man,
+      hocon: network.hocon,
+      actions: this.manifest.actions.agentTools
     });
     return this.manifest;
   }
@@ -31,8 +43,8 @@ export class AgenticWebRuntime {
   }
 
   async executeAction(actionName, params) {
-    const actionSpec = this.manifest.actions.find((a) => a.name === actionName);
-    if (!actionSpec) {
+    const actionSpec = ACTION_SPECS[actionName];
+    if (!actionSpec || !this.manifest.actions.agentTools.includes(actionName)) {
       throw new Error(`Action ${actionName} is not declared in agent-manifest.json`);
     }
 
@@ -67,17 +79,8 @@ export class AgenticWebRuntime {
     return result;
   }
 
-  async processUserPrompt(prompt, apiKey = "") {
-    const mode = apiKey && apiKey.trim().startsWith("AIza") ? "BYOK_GEMINI" : "BUILT_IN_AGENT_SIMULATOR";
-    this.log("INTENT_RECEIVED", { prompt, mode });
-
-    if (mode === "BYOK_GEMINI") {
-      try {
-        return await this.runWithGemini(prompt, apiKey.trim());
-      } catch (err) {
-        this.log("BYOK_FALLBACK", { error: err.message });
-      }
-    }
+  async processUserPrompt(prompt) {
+    this.log("INTENT_RECEIVED", { prompt, mode: "BUILT_IN_DEMO_SCENARIO" });
 
     const lower = prompt.toLowerCase();
     if (
@@ -109,7 +112,7 @@ export class AgenticWebRuntime {
         const doc = await this.executeAction("generate_official_letter", data);
         return doc.aborted
           ? "Request cancelled because explicit consent was denied."
-          : `Official Domicile Certificate issued! Reference: <strong>${doc.reference_number}</strong> for <strong>${data.full_name}</strong>. You can download the official certificate below.`;
+          : `Demo domicile certificate generated! Reference: <strong>${doc.reference_number}</strong> for <strong>${data.full_name}</strong>. You can download the demo PDF below. It is not a government-issued document.`;
       }
     }
 
@@ -125,17 +128,17 @@ export class AgenticWebRuntime {
     const ticket = await this.executeAction("submit_public_report", reportData);
     return ticket.aborted
       ? "Public infrastructure report dispatch cancelled by user."
-      : `Urgent infrastructure ticket <strong>${ticket.ticket_id}</strong> dispatched to <strong>${ticket.assigned_unit}</strong>.`;
+      : `Demo infrastructure ticket <strong>${ticket.ticket_id}</strong> created for <strong>${ticket.assigned_unit}</strong>. No real crew is dispatched.`;
   }
 
   async simulateExternalAgentHandshake() {
-    const discoveryUrl = new URL(".well-known/agentic-web.json", window.location.href);
+    const discoveryUrl = new URL(".well-known/nsdeploy.json", window.location.href);
     const discoveryRes = await fetch(discoveryUrl);
     if (!discoveryRes.ok) {
       throw new Error(`Discovery failed with HTTP ${discoveryRes.status}`);
     }
     const discovery = await discoveryRes.json();
-    const manifestUrl = new URL(discovery.manifest_url, discoveryUrl);
+    const manifestUrl = new URL("agent-manifest.json", window.location.href);
     const manifestRes = await fetch(manifestUrl);
     if (!manifestRes.ok) {
       throw new Error(`Manifest fetch failed with HTTP ${manifestRes.status}`);
@@ -145,8 +148,9 @@ export class AgenticWebRuntime {
       caller: "PersonalCitizenAgent/1.0 (simulated cross-origin caller)",
       fetched_well_known: discoveryUrl.pathname,
       fetched_manifest: manifestUrl.pathname,
-      verified_protocol: `${discovery.protocol}@${discovery.spec_version}`,
-      discovered_actions: manifest.actions.map((action) => action.name)
+      verified_protocol: discovery.protocol,
+      discovered_network: manifest.networks[0].name,
+      discovered_actions: manifest.actions.agentTools
     });
 
     const data = {
@@ -161,45 +165,7 @@ export class AgenticWebRuntime {
     const doc = await this.executeAction("generate_official_letter", data);
     return doc.aborted
       ? "External personal agent request rejected at consent gate."
-      : `Cross-Agent Handshake Complete: Issued certificate <strong>${doc.reference_number}</strong> for <strong>${data.full_name}</strong> via Personal Citizen Agent delegation.`;
+      : `Cross-Agent Handshake Complete: demo certificate <strong>${doc.reference_number}</strong> generated for <strong>${data.full_name}</strong> via Personal Citizen Agent delegation.`;
   }
 
-  async runWithGemini(prompt, apiKey) {
-    const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
-    const systemPrompt = `You are the CivicFlow Agentic Web planner. Based on the user's request, extract JSON with:
-{"intent": "letter" | "report", "params": {...}}.
-For "letter", include full_name, citizen_id, address, purpose, service_type="domicile_certificate".
-For "report", include category="road_damage", location, urgency="high", description.
-Return ONLY valid JSON without markdown fences.`;
-
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey
-      },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: `${systemPrompt}\n\nUser request: ${prompt}` }] }]
-      })
-    });
-    const json = await res.json();
-    const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-    const cleaned = rawText.replace(/```json|```/g, "").trim();
-    const parsed = JSON.parse(cleaned);
-
-    if (parsed.intent === "letter") {
-      await this.executeAction("get_service_requirements", { service_type: "domicile_certificate" });
-      await this.executeAction("validate_citizen_submission", parsed.params);
-      const doc = await this.executeAction("generate_official_letter", parsed.params);
-      return doc.aborted
-        ? "Letter generation cancelled at consent gate."
-        : `Certificate <strong>${doc.reference_number}</strong> generated for <strong>${parsed.params.full_name}</strong>.`;
-    } else {
-      await this.executeAction("get_service_requirements", { service_type: "infrastructure_report" });
-      const ticket = await this.executeAction("submit_public_report", parsed.params);
-      return ticket.aborted
-        ? "Report dispatch cancelled at consent gate."
-        : `Report dispatched! Ticket ID: <strong>${ticket.ticket_id}</strong> (${ticket.assigned_unit}).`;
-    }
-  }
 }

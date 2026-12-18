@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "civicflow",
+      "front_man": "civicflow_assistant",
+      "aliases": [
+        "civicflow",
+        "civicflow_assistant"
+      ],
+      "url": "civicflow"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
